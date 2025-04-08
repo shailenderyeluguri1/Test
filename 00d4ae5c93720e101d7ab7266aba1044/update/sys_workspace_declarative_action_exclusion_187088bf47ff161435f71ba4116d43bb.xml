@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_workspace_declarative_action_exclusion">
+    <sys_workspace_declarative_action_exclusion action="INSERT_OR_UPDATE">
+        <action_assignment display_value="create-new-uxf">17c13e7273131010a0a79329faf6a794</action_assignment>
+        <exclude_all_child_tables>false</exclude_all_child_tables>
+        <exclude_self>true</exclude_self>
+        <sys_class_name>sys_workspace_declarative_action_exclusion</sys_class_name>
+        <sys_created_by>x280910</sys_created_by>
+        <sys_created_on>2025-02-25 02:13:36</sys_created_on>
+        <sys_customer_update>false</sys_customer_update>
+        <sys_id>187088bf47ff161435f71ba4116d43bb</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>x_telu2_insight_in_task_notes</sys_name>
+        <sys_package display_value="InSight Integration" source="x_telu2_insight_in">00d4ae5c93720e101d7ab7266aba1044</sys_package>
+        <sys_policy/>
+        <sys_replace_on_upgrade>false</sys_replace_on_upgrade>
+        <sys_scope display_value="InSight Integration">00d4ae5c93720e101d7ab7266aba1044</sys_scope>
+        <sys_update_name>sys_workspace_declarative_action_exclusion_187088bf47ff161435f71ba4116d43bb</sys_update_name>
+        <sys_updated_by>x280910</sys_updated_by>
+        <sys_updated_on>2025-02-25 02:13:36</sys_updated_on>
+        <table>x_telu2_insight_in_task_notes</table>
+        <view/>
+    </sys_workspace_declarative_action_exclusion>
+</record_update>

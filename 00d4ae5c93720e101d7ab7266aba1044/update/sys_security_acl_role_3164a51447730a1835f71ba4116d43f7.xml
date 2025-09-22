@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_security_acl_role">
+    <sys_security_acl_role action="INSERT_OR_UPDATE">
+        <sys_class_name>sys_security_acl_role</sys_class_name>
+        <sys_created_by>x239153</sys_created_by>
+        <sys_created_on>2024-07-30 16:20:16</sys_created_on>
+        <sys_customer_update>false</sys_customer_update>
+        <sys_id>3164a51447730a1835f71ba4116d43f7</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>x_telu2_insight_in_task_notes.x_telu2_insight_in.task_notes_user</sys_name>
+        <sys_package display_value="InSight Integration" source="x_telu2_insight_in">00d4ae5c93720e101d7ab7266aba1044</sys_package>
+        <sys_policy/>
+        <sys_replace_on_upgrade>false</sys_replace_on_upgrade>
+        <sys_scope display_value="InSight Integration">00d4ae5c93720e101d7ab7266aba1044</sys_scope>
+        <sys_security_acl display_value="x_telu2_insight_in_task_notes">f164a51447730a1835f71ba4116d43eb</sys_security_acl>
+        <sys_update_name>sys_security_acl_role_3164a51447730a1835f71ba4116d43f7</sys_update_name>
+        <sys_updated_by>x239153</sys_updated_by>
+        <sys_updated_on>2024-07-30 16:20:16</sys_updated_on>
+        <sys_user_role display_value="x_telu2_insight_in.task_notes_user" name="x_telu2_insight_in.task_notes_user">1d64e91847330a1835f71ba4116d4311</sys_user_role>
+    </sys_security_acl_role>
+</record_update>

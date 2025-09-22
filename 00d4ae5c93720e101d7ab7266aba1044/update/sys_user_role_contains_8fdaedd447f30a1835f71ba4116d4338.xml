@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_user_role_contains">
+    <sys_user_role_contains action="INSERT_OR_UPDATE">
+        <contains display_value="x_telu2_insight_in.task_notes_user" name="x_telu2_insight_in.task_notes_user">1d64e91847330a1835f71ba4116d4311</contains>
+        <role display_value="sn_customerservice_agent" name="sn_customerservice_agent">3120f52cc312310015519f2974d3ae83</role>
+        <sys_class_name>sys_user_role_contains</sys_class_name>
+        <sys_created_by>x239153</sys_created_by>
+        <sys_created_on>2024-07-30 16:49:10</sys_created_on>
+        <sys_customer_update>false</sys_customer_update>
+        <sys_id>8fdaedd447f30a1835f71ba4116d4338</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>x_telu2_insight_in.task_notes_user.sn_customerservice_agent</sys_name>
+        <sys_package display_value="InSight Integration" source="x_telu2_insight_in">00d4ae5c93720e101d7ab7266aba1044</sys_package>
+        <sys_policy/>
+        <sys_replace_on_upgrade>false</sys_replace_on_upgrade>
+        <sys_scope display_value="InSight Integration">00d4ae5c93720e101d7ab7266aba1044</sys_scope>
+        <sys_update_name>sys_user_role_contains_8fdaedd447f30a1835f71ba4116d4338</sys_update_name>
+        <sys_updated_by>x239153</sys_updated_by>
+        <sys_updated_on>2024-07-30 16:49:10</sys_updated_on>
+    </sys_user_role_contains>
+</record_update>

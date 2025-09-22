@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_ux_form_action_layout_item">
+    <sys_ux_form_action_layout_item action="INSERT_OR_UPDATE">
+        <action display_value="Access Insight">cc6079af4725d61435f71ba4116d437a</action>
+        <active>true</active>
+        <animate_icon>false</animate_icon>
+        <color>secondary</color>
+        <description/>
+        <icon/>
+        <item_type>action</item_type>
+        <label>Access Insight</label>
+        <layout_group/>
+        <name>Access Insight</name>
+        <order>100</order>
+        <overflow>true</overflow>
+        <sys_class_name>sys_ux_form_action_layout_item</sys_class_name>
+        <sys_created_by>x331202</sys_created_by>
+        <sys_created_on>2024-11-04 19:22:44</sys_created_on>
+        <sys_customer_update>false</sys_customer_update>
+        <sys_id>446079af4725d61435f71ba4116d4380</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Access Insight</sys_name>
+        <sys_package display_value="InSight Integration" source="x_telu2_insight_in">00d4ae5c93720e101d7ab7266aba1044</sys_package>
+        <sys_policy/>
+        <sys_replace_on_upgrade>false</sys_replace_on_upgrade>
+        <sys_scope display_value="InSight Integration">00d4ae5c93720e101d7ab7266aba1044</sys_scope>
+        <sys_update_name>sys_ux_form_action_layout_item_446079af4725d61435f71ba4116d4380</sys_update_name>
+        <sys_updated_by>x331202</sys_updated_by>
+        <sys_updated_on>2024-11-04 19:22:44</sys_updated_on>
+        <table>sn_customerservice_case</table>
+    </sys_ux_form_action_layout_item>
+</record_update>

@@ -3,7 +3,10 @@
         <active>true</active>
         <admin_overrides>true</admin_overrides>
         <advanced>true</advanced>
+        <applies_to/>
         <condition/>
+        <controlled_by_refs/>
+        <decision_type>allow</decision_type>
         <description>Default access control on x_telu2_insight_in_task_notes</description>
         <local_or_existing>Local</local_or_existing>
         <name>x_telu2_insight_in_task_notes</name>

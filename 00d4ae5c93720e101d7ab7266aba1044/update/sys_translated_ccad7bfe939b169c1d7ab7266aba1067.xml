@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_translated">
+    <sys_translated action="INSERT_OR_UPDATE">
+        <element>name</element>
+        <id/>
+        <label>Accéder à Insight</label>
+        <language>fq</language>
+        <name>sys_ui_action</name>
+        <sys_class_name>sys_translated</sys_class_name>
+        <sys_created_by>x330517</sys_created_by>
+        <sys_created_on>2025-01-28 21:34:18</sys_created_on>
+        <sys_customer_update>false</sys_customer_update>
+        <sys_id>ccad7bfe939b169c1d7ab7266aba1067</sys_id>
+        <sys_mod_count>4</sys_mod_count>
+        <sys_name>Accéder à Insight</sys_name>
+        <sys_package display_value="InSight Integration" source="x_telu2_insight_in">00d4ae5c93720e101d7ab7266aba1044</sys_package>
+        <sys_policy/>
+        <sys_replace_on_upgrade>false</sys_replace_on_upgrade>
+        <sys_scope display_value="InSight Integration">00d4ae5c93720e101d7ab7266aba1044</sys_scope>
+        <sys_update_name>sys_translated_ccad7bfe939b169c1d7ab7266aba1067</sys_update_name>
+        <sys_updated_by>x330517</sys_updated_by>
+        <sys_updated_on>2025-02-14 15:40:09</sys_updated_on>
+        <value>Access Insight</value>
+    </sys_translated>
+</record_update>

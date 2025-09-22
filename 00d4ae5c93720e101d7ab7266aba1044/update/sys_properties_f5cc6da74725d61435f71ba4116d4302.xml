@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_properties">
+    <sys_properties action="INSERT_OR_UPDATE">
+        <choices/>
+        <description/>
+        <ignore_cache>true</ignore_cache>
+        <is_private>false</is_private>
+        <name>x_telu2_insight_in.prodInsightUrl</name>
+        <read_roles/>
+        <suffix>prodInsightUrl</suffix>
+        <sys_class_name>sys_properties</sys_class_name>
+        <sys_created_by>x331202</sys_created_by>
+        <sys_created_on>2024-11-04 19:07:01</sys_created_on>
+        <sys_customer_update>false</sys_customer_update>
+        <sys_id>f5cc6da74725d61435f71ba4116d4302</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>x_telu2_insight_in.prodInsightUrl</sys_name>
+        <sys_package display_value="InSight Integration" source="x_telu2_insight_in">00d4ae5c93720e101d7ab7266aba1044</sys_package>
+        <sys_policy/>
+        <sys_replace_on_upgrade>false</sys_replace_on_upgrade>
+        <sys_scope display_value="InSight Integration">00d4ae5c93720e101d7ab7266aba1044</sys_scope>
+        <sys_update_name>sys_properties_f5cc6da74725d61435f71ba4116d4302</sys_update_name>
+        <sys_updated_by>x331202</sys_updated_by>
+        <sys_updated_on>2024-11-04 19:07:01</sys_updated_on>
+        <type>string</type>
+        <value>https://insight-gcp.tsl.telus.com/helpdesk?</value>
+        <write_roles/>
+    </sys_properties>
+    <sys_translated_text action="delete_multiple" query="documentkey=f5cc6da74725d61435f71ba4116d4302"/>
+</record_update>

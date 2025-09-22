@@ -1,0 +1,1021 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_script_include">
+    <sys_script_include action="INSERT_OR_UPDATE">
+        <access>public</access>
+        <active>true</active>
+        <api_name>x_telu2_insight_in.InsightIntegration</api_name>
+        <caller_access/>
+        <client_callable>false</client_callable>
+        <description/>
+        <mobile_callable>false</mobile_callable>
+        <name>InsightIntegration</name>
+        <sandbox_callable>false</sandbox_callable>
+        <script><![CDATA[var InsightIntegration = Class.create();
+InsightIntegration.prototype = {
+    initialize: function() {
+        this.loggingEnabled = gs.getProperty('x_telu2_insight_in.x_insightintegration.logging.enabled', 'false') === 'true';
+        this.log("InsightIntegration initialized");
+    },
+    // update
+    listTroubleTicket: function(organisation_id, orgId_type, taskType, created, id) {
+        this.log("listTroubleTicket called with organisation_id: " + organisation_id + ", orgId_type: " + orgId_type + ", taskType: " + taskType + ", created: " + created + ", id: " + id);
+
+
+        // Validate input parameters
+        if (id && created) {
+            this.log("Both id and created parameters provided", 'error');
+            return this._createErrorResponse('Provide either id or created, not both', '400', 'Bad Request');
+        }
+
+
+        var tableName = this._getTableName(taskType);
+        this.log("Table name resolved: " + tableName);
+        if (!tableName) {
+            this.log("Invalid taskType", 'error');
+            return this._createErrorResponse('Invalid taskType', '400', 'Bad Request');
+        }
+
+
+
+
+        if (!this._isValidOrgIdType(orgId_type)) {
+            this.log("Invalid orgId_type", 'error');
+            return this._createErrorResponse('Invalid orgId_type. Only ECID and NCID are allowed.', '400', 'Bad Request');
+        }
+
+        // Check if id is provided
+        if (id) {
+            // Validate that organisation_id, orgId_type, and taskType are also provided
+            if (!organisation_id || !orgId_type || !taskType) {
+                this.log("Missing required parameters with id", 'error');
+                return this._createErrorResponse('Missing required parameters. Provide organisation_id, orgId_type, and taskType with id', '400', 'Bad Request');
+            }
+
+            // Create a GlideRecord for the main table and filter based on the id
+            var gr = new GlideRecord(tableName);
+            this.log('Created GlideRecord for main table: ' + tableName);
+            gr.addQuery('number', id);
+            gr.query();
+            this.log('Executed query for main table with id: ' + id);
+
+            if (!gr.next()) {
+                this.log("No matching record found with id", 'error');
+                return this._createErrorResponse('No matching record found with id: ' + id, '404', 'Not Found');
+            }
+
+            // Validate that the record matches the organisation_id, orgId_type, and taskType
+            if (!this._validateRecord(gr, organisation_id, orgId_type, taskType)) {
+                this.log("Record does not match provided parameters", 'error');
+                return this._createErrorResponse('Record does not match provided parameters', '400', 'Bad Request');
+            }
+
+            return this._getTroubleTicketObject(gr, taskType); // Return the single matching record
+        }
+
+        // Process based on created date
+        if (!created) {
+            this.log("Created date is required when id is not provided", 'error');
+            return this._createErrorResponse('Created date is required when id is not provided', '400', 'Bad Request');
+        }
+
+        // Convert the date format from yyyyMMdd to yyyy-MM-dd
+        created = this._convertDateFormat(created.toString());
+        this.log('Converted created date: ' + created);
+
+        // Check if the created parameter is in a valid format
+        var createdDate = new GlideDateTime(created);
+        this.log('GlideDateTime createdDate: ' + createdDate.getDisplayValue());
+        if (createdDate.getDisplayValue() === '') {
+            this.log("Invalid created date format", 'error');
+            return this._createErrorResponse('Invalid created date format. Expected format: yyyyMMdd', '400', 'Bad Request');
+        }
+
+        // Create a GlideRecord for the external ID table
+        var extIdGr = new GlideRecord('u_company_external_id');
+        this.log('Created GlideRecord for u_company_external_id');
+        extIdGr.addQuery('u_external_id', organisation_id);
+        extIdGr.addQuery('u_type', orgId_type);
+        extIdGr.query();
+        this.log('Executed query for u_company_external_id');
+
+        var companyIds = [];
+        while (extIdGr.next()) {
+            companyIds.push(extIdGr.getValue('u_company'));
+            this.log('Found company ID: ' + extIdGr.getValue('u_company'));
+        }
+
+        if (companyIds.length === 0) {
+            this.log("No matching companies found", 'error');
+            return this._createErrorResponse('No matching companies found', '404', 'Not Found');
+        }
+
+        // Create a GlideRecord for the main table and filter based on the company IDs
+        var gr = new GlideRecord(tableName);
+        this.log('Created GlideRecord for main table: ' + tableName);
+
+        if (tableName === 'sn_customerservice_case') {
+            gr.addQuery('account', 'IN', companyIds).addOrCondition('company', 'IN', companyIds);
+        } else {
+            gr.addQuery('company', 'IN', companyIds);
+        }
+
+        gr.addQuery('sys_created_on', '>=', createdDate);
+        this.log('Encoded query: ' + gr.getEncodedQuery());
+        gr.query();
+        this.log('Executed query for main table');
+
+        var tickets = [];
+        while (gr.next()) {
+            tickets.push(this._getTroubleTicketObject(gr, taskType)); // Pass taskType to _getTroubleTicketObject
+            this.log('Added trouble ticket with ID: ' + gr.getValue('sys_id'));
+        }
+
+        return tickets;
+    },
+
+
+    updateTroubleTicket: function(organisation_id, orgId_type, taskType, id, requestBody) {
+        this.log("updateTroubleTicket called with organisation_id: " + organisation_id + ", orgId_type: " + orgId_type + ", taskType: " + taskType + ", id: " + id);
+
+        var tableName = this._getTableName(taskType);
+        this.log("Table name resolved: " + tableName);
+        if (!tableName) {
+            this.log("Invalid taskType", 'error');
+            return this._createErrorResponse('Invalid taskType', '400', 'Bad Request');
+        }
+
+        if (!this._isValidOrgIdType(orgId_type)) {
+            this.log("Invalid orgId_type", 'error');
+            return this._createErrorResponse('Invalid orgId_type. Only ECID and NCID are allowed.', '400', 'Bad Request');
+        }
+
+        // Validate the status using status choices
+        var validStatuses = this._getValidStatusesLabels(tableName);
+        if (!validStatuses.includes(requestBody.status)) {
+            this.log("ticket status: " + requestBody.status, 'error');
+            this.log("Invalid status for " + taskType, 'error');
+            return this._createErrorResponse('Invalid status for ' + taskType + '. Allowed values are: ' + validStatuses.join(', '), '400', 'Bad Request');
+        }
+
+
+
+        // Validate each note's type
+        var validNotesTypes = ["additional information", "worknotes", "technical logs", "workflow logs"];
+        for (var i = 0; i < requestBody.notes.length; i++) {
+            if (!validNotesTypes.includes(requestBody.notes[i]['@type'].toLowerCase())) {
+                this.log("Invalid troubleshooting notes type", 'error');
+                return this._createErrorResponse('Invalid troubleshooting notes type. Allowed values are: Additional information, Worknotes, Technical logs, Workflow logs', '400', 'Bad Request');
+            }
+        }
+
+        // Create a GlideRecord for the main table and filter based on the id
+        var gr = new GlideRecord(tableName);
+        this.log('Created GlideRecord for main table: ' + tableName);
+        gr.addQuery('number', id);
+        gr.query();
+        this.log('Executed query for main table with id: ' + id);
+
+        if (!gr.next()) {
+            this.log("No matching record found with id", 'error');
+            return this._createErrorResponse('No matching record found with id: ' + id, '404', 'Not Found');
+        }
+
+        // Validate that the record matches the organisation_id, orgId_type, and taskType
+        if (!this._validateRecord(gr, organisation_id, orgId_type, taskType)) {
+            this.log("Record does not match provided parameters", 'error');
+            return this._createErrorResponse('Record does not match provided parameters', '400', 'Bad Request');
+        }
+
+        // Priority mapping from label to value
+        var casePriorityMapping = {
+            "1 - Critical": "1",
+            "2 - High": "2",
+            "3 - Moderate": "3",
+            "4 - Low": "4"
+        };
+
+        // Update the trouble ticket with the provided data
+        if (requestBody.name) gr.setValue('short_description', requestBody.name);
+        if (requestBody.priority) {
+            var priorityValue = casePriorityMapping[requestBody.priority];
+            if (!priorityValue) {
+                this.log("Invalid priority", 'error');
+                return this._createErrorResponse('Invalid priority. Allowed values are: ' + Object.keys(casePriorityMapping).join(', '), '400', 'Bad Request');
+            }
+            gr.setValue('priority', priorityValue);
+        }
+
+
+        // Set the resolution notes and resolution code if the state is resolved or closed
+        // First, parse and set the status
+        if (requestBody.status) {
+            var statusValue = this._parseStatusLabels(gr.getTableName(), requestBody.status);
+            if (!statusValue) {
+                this.log("Invalid status provided: " + requestBody.status, 'error');
+                return this._createErrorResponse('Invalid status provided', '400', 'Bad Request');
+            }
+			if (statusValue != '6' && statusValue != '3'){
+            gr.setValue('state', statusValue);
+			}
+        }
+
+
+        // Now validate and set resolution fields only if status is resolved or closed
+        if (statusValue === '6' || statusValue === '3') { // assuming '6' is resolved and '3' is closed
+            if (!requestBody.resolutionNotes || !requestBody.resolutionCode) {
+                this.log("Resolution notes or code are missing for resolved or closed status", 'error');
+                return this._createErrorResponse('Resolution notes and code are required when the status is resolved or closed', '400', 'Bad Request');
+            }
+
+            if (requestBody.resolutionNotes){ 
+				//gr.setValue('close_notes', requestBody.resolutionNotes);
+
+			}
+            if (requestBody.resolutionCode) {
+                var validResolutionCodes = this._getValidResolutionCodes().sn_customerservice_case;
+                var resolutionCodeValid = validResolutionCodes.some(function(choice) {
+                    return choice.value === requestBody.resolutionCode;
+                });
+                if (!resolutionCodeValid) {
+                    this.log("Invalid resolution code for case", 'error');
+                    return this._createErrorResponse('Invalid resolution code for case. Allowed values are: ' + validResolutionCodes.map(function(choice) {
+                        return choice.value;
+                    }).join(', '), '400', 'Bad Request');
+                }
+                //gr.setValue('resolution_code', requestBody.resolutionCode);
+            }
+        } else if (requestBody.resolutionNotes || requestBody.resolutionCode) {
+            this.log("Resolution notes or code should not be provided unless the status is resolved or closed", 'error');
+            return this._createErrorResponse('Resolution notes or code should not be provided unless the status is resolved or closed', '400', 'Bad Request');
+        }
+        if (requestBody.cause) gr.setValue('cause', requestBody.cause); // Set the cause field
+
+        //if (requestBody.status) gr.setValue('state', statusValue);
+
+        gr.update();
+
+        var integrationUserID = gs.getUserID();
+        var postToWorknotes = gs.getProperty('post_technical_logs.to.worknotes', 'true') === 'true';
+        var postToAdditionalInfo = gs.getProperty('post_workflow_logs.to.additional_info', 'true') === 'true';
+
+        // Insert each note into x_telu2_insight_in_task_notes table and optionally to work notes or additional info
+        for (var i = 0; i < requestBody.notes.length; i++) {
+            var note = requestBody.notes[i];
+            var noteGr = new GlideRecord('x_telu2_insight_in_task_notes');
+            noteGr.initialize();
+            noteGr.task = gr.getUniqueValue();
+            noteGr.task_new_status = requestBody.status;
+            noteGr.troubleshooting_notes_type = note['@type'];
+            noteGr.troubleshooting_notes = note.text;
+            noteGr.note_id = note.id;
+            noteGr.note_date_and_time = note.date;
+            noteGr.source = integrationUserID; // Set the source to the integration user
+
+            var noteId = noteGr.insert();
+            if (noteId) {
+                this.log("New record created in x_telu2_insight_in_task_notes with ID: " + noteId);
+            } else {
+                this.log("Failed to create a new record in x_telu2_insight_in_task_notes", 'error');
+                return this._createErrorResponse('Failed to create a new record in x_telu2_insight_in_task_notes', '500', 'Internal Server Error');
+            }
+
+            if (note['@type'].toLowerCase() === 'worknotes' || (note['@type'].toLowerCase() === 'technical logs' && postToWorknotes)) {
+                gr.work_notes = note.text;
+                gr.update();
+            }
+			
+            if (note['@type'].toLowerCase() === 'additional information' || (note['@type'].toLowerCase() === 'workflow logs' && postToAdditionalInfo)) {
+                if (statusValue === '6' || statusValue === '3') { // resolved and closed - STRY0843286
+                    gr.comments = note.text;
+                } else {
+                    gr.work_notes = note.text;
+                }
+                gr.update();
+            }
+
+            // 			//technical logs goes to case work notes STRY0761046
+            // if (note['@type'].toLowerCase() === 'worknotes' || (note['@type'].toLowerCase() === 'technical logs' && postToWorknotes)) {
+            //     gr.work_notes = note.text;
+            //     gr.update();
+            // }
+
+            // if (note['@type'].toLowerCase() === 'additional information' && postToAdditionalInfo) {
+            //     gr.comments = note.text;
+            //     gr.update();
+            // }
+
+            // //workflow logs goes to case resolution notes STRY0760270
+            // if (note['@type'].toLowerCase() === 'workflow logs') {
+            //     gr.close_notes = note.text;
+            //     gr.update();
+            // }
+        }
+
+        return {
+            message: "Record updated successfully"
+        };
+    },
+
+    _getValidResolutionCodes: function() {
+        return {
+            sn_customerservice_case: [{
+                    value: "1",
+                    label: "Solved – Fixed by Support/Guidance provided"
+                },
+                {
+                    value: "2",
+                    label: "Solved – Fixed by closing related PRB"
+                },
+                {
+                    value: "3",
+                    label: "Solved – Workaround provided based on open PRB"
+                },
+                {
+                    value: "4",
+                    label: "Solved by Customer"
+                },
+                {
+                    value: "5",
+                    label: "Inconclusive – Out of scope"
+                },
+                {
+                    value: "6",
+                    label: "Inconclusive – Cannot reproduce"
+                },
+                {
+                    value: "7",
+                    label: "Inconclusive – No workaround"
+                },
+                {
+                    value: "8",
+                    label: "Duplicate Issue"
+                },
+                {
+                    value: "9",
+                    label: "Voided/Canceled"
+                },
+                {
+                    value: "15",
+                    label: "Solved – Fixed by closing related Change Request"
+                },
+                {
+                    value: "16",
+                    label: "Solved – Fixed by closing related Incident"
+                },
+                {
+                    value: "21",
+                    label: "Solved – Related Request is Closed Complete"
+                },
+                {
+                    value: "22",
+                    label: "Solved - Fixed by closing related Issue"
+                },
+                {
+                    value: "27",
+                    label: "Solved by Contributor"
+                }
+            ]
+        };
+    },
+
+    _getStatusValue: function(tableName, statusLabel) {
+        var statusChoices = this._getStatusChoices();
+        var choices = statusChoices[tableName] || [];
+        for (var i = 0; i < choices.length; i++) {
+            if (choices[i].label.toLowerCase() === statusLabel.toLowerCase()) {
+                return choices[i].value;
+            }
+        }
+        return statusLabel; // Return the original label if not found
+    },
+
+    _validateRecord: function(gr, organisation_id, orgId_type, taskType) {
+        this.log("Validating record with ID: " + gr.getValue('sys_id'));
+
+        // Determine the field to check for organisation_id based on taskType
+        var companyField = (taskType.toLowerCase() === 'case') ? 'account' : 'company';
+
+        // Validate organisation_id and orgId_type
+        var extIdGr = new GlideRecord('u_company_external_id');
+        extIdGr.addQuery('u_company', gr.getValue(companyField));
+        extIdGr.addQuery('u_external_id', organisation_id);
+        extIdGr.addQuery('u_type', orgId_type);
+        extIdGr.query();
+
+        if (!extIdGr.next()) {
+            this.log("No matching external ID found for the company", 'error');
+            return false;
+        }
+
+        // Validate taskType
+        var tableName = this._getTableName(taskType);
+        if (gr.getTableName() !== tableName) {
+            this.log("Task type does not match", 'error');
+            return false;
+        }
+
+        return true;
+    },
+
+
+
+
+
+    getNCIDOrECID: function(accountSysId, installBaseSysId) {
+        var result = {};
+        // Check if accountSysId is provided
+        if (!accountSysId && !installBaseSysId) {
+            this.log("No accountSysId provided, treating as if no NCID/ECID/STN record was found.", "info");
+            result.ncid = ''; // No NCID/ECID available
+        } else {
+            // Query to get the NCID/ECID from u_company_external_id table
+            var companyExternalIdGR = new GlideRecord('u_company_external_id');
+            companyExternalIdGR.addQuery('u_company', accountSysId);
+            companyExternalIdGR.addQuery('u_type', 'IN', 'ECID,NCID'); // Check for both ECID and NCID
+            companyExternalIdGR.orderBy('u_type'); // Order by u_type to prioritize NCID if present
+            companyExternalIdGR.query();
+
+            var ncidFound = false;
+            var ecidValue = '';
+            var eicdFound = false;
+
+            while (companyExternalIdGR.next()) {
+                var idType = companyExternalIdGR.getValue('u_type');
+                if (idType === 'NCID') {
+                    result.ncid = companyExternalIdGR.getValue('u_external_id');
+                    ncidFound = true;
+                    break;
+                } else if (idType === 'ECID' && !ncidFound) {
+                    ecidValue = companyExternalIdGR.getValue('u_external_id'); // Store ECID if NCID is not found yet
+                    eicdFound = true;
+                }
+            }
+
+            if (!ncidFound && ecidValue) {
+                result.ecid = ecidValue; // If NCID wasn't found, use ECID
+            } else if (installBaseSysId) {
+
+                var grInstallBase = new GlideRecord("sn_install_base_item");
+                if (grInstallBase.get(installBaseSysId)) {
+                    if (grInstallBase.configuration_item.sys_class_name == "u_cmdb_ci_service_telephone_number") {
+                        result.stn = grInstallBase.getDisplayValue();
+                    }
+                }
+
+            }
+
+            this.log("ECID:" + result.ecid + ', NCID:' + result.ncid + ', STN:' + result.stn, "info");
+        }
+
+        return result; // Returning NCID or ECID as an object
+    },
+
+    isHSIAorWHSIA: function(caseRecord) {
+        // Log the start of the function execution
+        this.log("Starting isHSIAorWHSIA function");
+
+        // Check if the record is saved
+        if (caseRecord.isNewRecord()) {
+            this.log("The case record is new and not yet saved", "info");
+            return false;
+        }
+        this.log("The case record is saved", "info");
+
+        // Directly dot-walk to the service group Glide List field
+        var soldProductSysId = caseRecord.getValue('sold_product');
+        var isValidServiceGroup = false;
+
+        if (soldProductSysId) {
+            var soldProductGR = new GlideRecord('sn_install_base_sold_product');
+            if (soldProductGR.get(soldProductSysId)) {
+                var serviceOfferingSysId = soldProductGR.getValue('service_offering');
+
+                if (serviceOfferingSysId) {
+                    var serviceOfferingGR = new GlideRecord('service_offering');
+                    if (serviceOfferingGR.get(serviceOfferingSysId)) {
+                        this.log("Iterating over service groups in Glide List", "info");
+
+                        // Retrieve valid service groups from the correct system property
+                        var validServiceGroupsString = gs.getProperty('x_telu2_insight_in.case.validServiceGroups', '');
+                        if (!validServiceGroupsString) {
+                            this.log("System property x_telu2_insight_in.case.validServiceGroups is empty or not found", "error");
+                            return false;
+                        }
+                        var validServiceGroups = validServiceGroupsString.split(',');
+
+                        // Query the u_service_group Glide List
+                        var serviceGroupGR = new GlideRecord('cmdb_ci_service_group');
+                        serviceGroupGR.addQuery('sys_id', 'IN', serviceOfferingGR.u_service_group);
+                        serviceGroupGR.query();
+
+                        // Iterate over each service group in the Glide List
+                        while (serviceGroupGR.next()) {
+                            var serviceGroupName = serviceGroupGR.getValue('name');
+                            this.log("Checking service group: " + serviceGroupName, "info");
+
+                            if (validServiceGroups.indexOf(serviceGroupName) !== -1) {
+                                isValidServiceGroup = true;
+                                this.log("Found a valid service group: " + serviceGroupName, "info");
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Return the result
+        this.log("isHSIAorWHSIA function returning: " + isValidServiceGroup, "info");
+        return isValidServiceGroup;
+    },
+    _getTableName: function(taskType) {
+        this.log("Resolving table name for taskType: " + taskType);
+        var tableMap = {
+            'telusworkorder': 'u_telus_work_order',
+            'case': 'sn_customerservice_case',
+            'incident': 'incident'
+        };
+        //return 'sn_customerservice_case';
+        return tableMap[taskType.toLowerCase()];
+    },
+
+    _isValidOrgIdType: function(orgId_type) {
+        this.log("Validating orgId_type: " + orgId_type);
+        var validTypes = ['ECID', 'NCID'];
+        return validTypes.includes(orgId_type.toUpperCase());
+    },
+
+    _convertDateFormat: function(dateStr) {
+        this.log("Converting date format for: " + dateStr);
+        if (dateStr.length === 8) {
+            return dateStr.substring(0, 4) + '-' + dateStr.substring(4, 6) + '-' + dateStr.substring(6, 8);
+        }
+        return dateStr;
+    },
+
+    _getTroubleTicketObject: function(gr, taskType) {
+        var instanceUrl = gs.getProperty('glide.servlet.uri'); // Get the instance URL
+        var csmWorkspaceUrl = instanceUrl + 'now/cwf/agent/record/' + gr.getTableName() + '/' + gr.getValue('sys_id');
+        this.log("Creating trouble ticket object for ID: " + gr.getValue('sys_id'));
+
+        var creationDate = gr.getValue('sys_created_on') ? new GlideDateTime(gr.getValue('sys_created_on')).getDisplayValueInternal() : null;
+        var lastUpdate = gr.getValue('sys_updated_on') ? new GlideDateTime(gr.getValue('sys_updated_on')).getDisplayValueInternal() : null;
+        var resolutionDate = gr.getValue('closed_at') ? new GlideDateTime(gr.getValue('closed_at')).getDisplayValueInternal() : null;
+        var apptStartDate = gr.getValue('u_wfm_appointment_start_utc') ? new GlideDateTime(gr.getValue('u_wfm_appointment_start_utc')).getDisplayValueInternal() : null;
+        var apptEndDate = gr.getValue('u_wfm_appointment_end_utc') ? new GlideDateTime(gr.getValue('u_wfm_appointment_end_utc')).getDisplayValueInternal() : null;
+
+        var ticketObject = {
+            id: gr.getValue('number'),
+            href: csmWorkspaceUrl,
+            creationDate: creationDate,
+            description: gr.getValue('description'),
+            externalId: gr.getValue('correlation_id'), // v1.0.2
+            lastUpdate: lastUpdate,
+            name: gr.getValue('short_description'),
+            priority: gr.getValue('priority'),
+            resolutionDate: resolutionDate,
+            ticketType: taskType, // Set ticketType based on the taskType parameter
+            status: this._parseStatusLabels(gr.getTableName(), gr.state.getDisplayValue()), // Use the status label from the function
+            relatedEntity: this._getRelatedEntities(gr, instanceUrl, taskType),
+            relatedParty: this._getRelatedParties(gr, instanceUrl),
+            channel: this._getChannel(gr, instanceUrl),
+            "@type": "TroubleTicket"
+        };
+
+        // Include TELUS work order-specific attributes if the table is 'u_telus_work_order'
+        if (gr.getTableName() === 'u_telus_work_order') {
+            ticketObject.twoJobType = gr.getValue('u_wfm_job_type');
+            ticketObject.twoProduct = gr.getValue('u_wfm_product_category');
+            ticketObject.twoTechnology = gr.getValue('u_wfm_technology');
+            ticketObject.apptStartDate = apptStartDate;
+            ticketObject.apptEndDate = apptEndDate;
+        }
+
+        return ticketObject;
+    },
+
+    _parseStatusLabels: function(tableName, label) {
+        var choices = this._getStatusChoices()[tableName] || [];
+        for (var i = 0; i < choices.length; i++) {
+            if (choices[i].label === label) {
+                return choices[i].value;
+            }
+        }
+        return null; // Return null if no match is found
+    },
+
+    _getValidStatusesLabels: function(tableName) {
+        var validStatuses = [];
+        var statusChoices = this._getStatusChoices();
+
+        if (statusChoices[tableName]) {
+            statusChoices[tableName].forEach(function(choice) {
+                validStatuses.push(choice.label);
+            });
+        }
+
+        return validStatuses;
+    },
+
+    _getStatusChoices: function() {
+        return {
+            incident: [{
+                    value: "1",
+                    label: "New"
+                },
+                {
+                    value: "2",
+                    label: "In Progress"
+                },
+                {
+                    value: "3",
+                    label: "On Hold"
+                },
+                {
+                    value: "4",
+                    label: "Resolved"
+                },
+                {
+                    value: "5",
+                    label: "Closed"
+                },
+                {
+                    value: "6",
+                    label: "Canceled"
+                }
+            ],
+            sn_customerservice_case: [{
+                    value: "1",
+                    label: "New"
+                },
+                {
+                    value: "10",
+                    label: "Open"
+                },
+                {
+                    value: "18",
+                    label: "Awaiting Info"
+                },
+                {
+                    value: "6",
+                    label: "Resolved"
+                },
+                {
+                    value: "3",
+                    label: "Closed"
+                },
+                {
+                    value: "7",
+                    label: "Cancelled"
+                }
+            ],
+            u_telus_work_order: [{
+                    value: "1",
+                    label: "Open"
+                },
+                {
+                    value: "2",
+                    label: "Work In Progress"
+                },
+                {
+                    value: "3",
+                    label: "Closed Complete"
+                },
+                {
+                    value: "4",
+                    label: "Closed Incomplete"
+                },
+                {
+                    value: "5",
+                    label: "Canceled"
+                }
+            ]
+        };
+    },
+
+
+
+
+    _getRelatedEntities: function(gr, instanceUrl, taskType) {
+        this.log("Fetching related entities for ID: " + gr.getValue('sys_id'));
+        var relatedEntities = [];
+
+        // Add parent incident as a related entity
+        var parentIncident = this._getParentIncident(gr, instanceUrl);
+        if (parentIncident) {
+            relatedEntities.push(parentIncident);
+        } else {
+            this.log("No parent incident found.");
+        }
+
+        // Add location as a related entity
+        var location = this._getLocation(gr, taskType);
+        if (location) {
+            relatedEntities.push(location);
+        } else {
+            this.log("No location found.");
+        }
+
+        // Add service offering and service group (for telusworkorder and incident)
+        //if (taskType === 'telusworkorder' || taskType === 'incident') {
+        var serviceOffering = null;
+        var serviceGroup = null;
+
+        if (taskType === 'case') {
+            if (gr.getValue('sold_product')) { // Check if the sold_product field is populated
+                serviceOffering = gr.sold_product.service_offering.getRefRecord();
+                serviceGroup = serviceOffering ? serviceOffering.u_service_group : null;
+            } else {
+                this.log("sold_product field is not populated for this Case.");
+            }
+        } else if (taskType === 'telusworkorder' || taskType === 'case') {
+            if (gr.getValue('parent')) { // Check if the parent field is populated
+                serviceOffering = gr.parent.service_offering.getRefRecord();
+                serviceGroup = serviceOffering ? serviceOffering.u_service_group : null;
+            } else {
+                this.log("Parent field is not populated for this Telus Work Order.");
+            }
+        } else if (taskType === 'incident') {
+            serviceOffering = gr.service_offering.getRefRecord();
+            serviceGroup = serviceOffering ? serviceOffering.u_service_group : null;
+        }
+
+        if (serviceOffering && serviceOffering.isValidRecord()) {
+            relatedEntities.push({
+                "@type": "affectedService",
+                "@referredType": "serviceOffering",
+                "description": "Affected Service offering",
+                "id": serviceOffering.getUniqueValue(),
+                "name": serviceOffering.getValue('name')
+            });
+        }
+
+        if (serviceGroup) {
+            var serviceGroupGR = new GlideRecord('cmdb_ci_service_group');
+            serviceGroupGR.addQuery('sys_id', 'IN', serviceGroup);
+            serviceGroupGR.query();
+
+            while (serviceGroupGR.next()) {
+                relatedEntities.push({
+                    "@type": "affectedService",
+                    "@referredType": "serviceGroup",
+                    "description": "Affected Service group",
+                    "id": serviceGroupGR.getUniqueValue(),
+                    "name": serviceGroupGR.getValue('name')
+                });
+            }
+        }
+        //}
+
+        // Add configuration item as a related entity
+        var configurationItem = this._getConfigurationItem(gr, instanceUrl);
+        if (configurationItem) {
+            relatedEntities.push(configurationItem);
+        } else {
+            this.log("No configuration item found.");
+        }
+
+        // Add product as a related entity (for cases)
+        if (gr.getTableName() === 'sn_customerservice_case') {
+            var product = this._getProduct(gr, instanceUrl);
+            if (product) {
+                relatedEntities.push(product);
+            } else {
+                this.log("No product found.");
+            }
+        }
+
+        this.log("Related entities: " + JSON.stringify(relatedEntities));
+        return relatedEntities;
+    },
+
+    //v1.0.3
+    _getProduct: function(gr, instanceUrl) {
+        this.log("Fetching product for ID: " + gr.getValue('sys_id'));
+        var csmWorkspaceUrl = instanceUrl + 'now/cwf/agent/record/';
+        var productId = gr.getValue('sold_product');
+        if (productId) {
+            var productGr = new GlideRecord('sn_install_base_sold_product');
+            if (productGr.get(productId)) {
+                this.log("Added related entity: Product with ID: " + productId);
+                return {
+                    id: productId,
+                    href: csmWorkspaceUrl + 'sn_install_base_sold_product/' + productId,
+                    name: productGr.getValue('name'),
+                    "@type": "Product",
+                    "@referredType": "sn_install_base_sold_product"
+                };
+            }
+        }
+        return null;
+    },
+
+    _getParentIncident: function(gr, instanceUrl) {
+        this.log("Fetching parent incident for ID: " + gr.getValue('sys_id'));
+        var csmWorkspaceUrl = instanceUrl + 'now/cwf/agent/record/incident/';
+        var parentIncidentId = gr.getValue('parent');
+        if (parentIncidentId) {
+            var incidentGr = new GlideRecord('incident');
+            if (incidentGr.get(parentIncidentId)) {
+                this.log("Added related entity: ParentIncident with ID: " + parentIncidentId);
+                return {
+                    id: parentIncidentId,
+                    href: csmWorkspaceUrl + parentIncidentId,
+                    name: incidentGr.getValue('number'),
+                    "@type": "ParentIncident",
+                    "@referredType": "incident"
+                };
+            }
+        }
+        return null;
+    },
+
+    _getRelatedParties: function(gr, instanceUrl) {
+        this.log("Fetching related parties for ID: " + gr.getValue('sys_id'));
+        var csmWorkspaceUrl = instanceUrl + 'now/cwf/agent/record/';
+        var relatedParties = [];
+
+        // For case (sn_customerservice_case)
+        if (gr.getTableName() === 'sn_customerservice_case') {
+            var account = gr.getValue('account');
+            if (account) {
+                var accountName = gr.getDisplayValue('account');
+                relatedParties.push(this._getRelatedPartyObject(account, accountName, csmWorkspaceUrl + 'core_company/' + account, 'Account'));
+            }
+
+            var contact = gr.getValue('contact');
+            if (contact) {
+                var contactName = gr.getDisplayValue('contact');
+                relatedParties.push(this._getRelatedPartyObject(contact, contactName, csmWorkspaceUrl + 'cmn_contact/' + contact, 'Contact'));
+            }
+        }
+
+        // For TELUS work order (u_telus_work_order)
+        if (gr.getTableName() === 'u_telus_work_order') {
+            var company = gr.getValue('company');
+            if (company) {
+                var companyName = gr.getDisplayValue('company');
+                relatedParties.push(this._getRelatedPartyObject(company, companyName, csmWorkspaceUrl + 'core_company/' + company, 'Company'));
+            }
+        }
+
+        // For incident
+        if (gr.getTableName() === 'incident') {
+            var company = gr.getValue('company');
+            if (company) {
+                var companyName = gr.getDisplayValue('company');
+                relatedParties.push(this._getRelatedPartyObject(company, companyName, csmWorkspaceUrl + 'core_company/' + company, 'Company'));
+            }
+
+            var caller = gr.getValue('caller_id');
+            if (caller) {
+                var callerName = gr.getDisplayValue('caller_id');
+                relatedParties.push(this._getRelatedPartyObject(caller, callerName, csmWorkspaceUrl + 'sys_user/' + caller, 'Caller'));
+            }
+        }
+
+        return relatedParties;
+    },
+
+    _getRelatedPartyObject: function(id, name, href, type) {
+        this.log("Creating related party object for ID: " + id);
+        return {
+            id: id,
+            href: href,
+            name: name,
+            "@type": type,
+            "@referredType": type.toLowerCase()
+        };
+    },
+
+    _getConfigurationItem: function(gr, instanceUrl) {
+        this.log("Fetching configuration item for ID: " + gr.getValue('sys_id'));
+        var csmWorkspaceUrl = instanceUrl + 'now/cwf/agent/record/cmdb_ci/';
+        var configurationItemId = gr.getValue('cmdb_ci');
+        if (configurationItemId) {
+            var cmdbGr = new GlideRecord('cmdb_ci');
+            if (cmdbGr.get(configurationItemId)) {
+                this.log("Added related entity: ConfigurationItem with ID: " + configurationItemId);
+                return {
+                    id: configurationItemId,
+                    href: csmWorkspaceUrl + configurationItemId,
+                    name: cmdbGr.getValue('name'),
+                    "@type": "ConfigurationItem",
+                    "@referredType": "cmdb_ci"
+                };
+            }
+        }
+        return null;
+    },
+
+    //v1.0.2
+    _getChannel: function(gr, instanceUrl) {
+        this.log("Fetching channel for ID: " + gr.getValue('sys_id'));
+
+        var csmWorkspaceUrl = instanceUrl + 'now/cwf/agent/record/sys_choice/';
+        return {
+            id: gr.getValue('contact_type'),
+            href: '',
+            name: gr.contact_type.getDisplayValue()
+        };
+    },
+
+
+    _getLocation: function(gr, taskType) {
+        this.log("Fetching location for ID: " + gr.getValue('sys_id'));
+        var instanceUrl = gs.getProperty('glide.servlet.uri'); // Get the instance URL
+        var locationType;
+        var location = {};
+
+        if (taskType.toLowerCase() === 'telusworkorder') {
+            locationType = gr.getValue('u_location_type');
+
+            if (locationType === 'CLLI' || locationType === 'FMS') {
+                location = {
+                    id: gr.getValue('u_clli_code'),
+                    href: "",
+                    name: gr.getValue('u_street_number') + ' ' +
+                        gr.getValue('u_street_name') + ', ' +
+                        gr.getValue('u_city') + ', ' +
+                        gr.getValue('u_province') + ' ' +
+                        gr.getValue('u_postal_code'),
+                    "@type": "Location",
+                    "@referredType": locationType
+                };
+                this.log("Location type " + locationType);
+            } else if (locationType === 'LPDS') {
+                location = {
+                    id: gr.getValue('u_lpds_id'),
+                    href: "",
+                    name: gr.getValue('u_ams_location'),
+                    "@type": "Location",
+                    "@referredType": "LPDS"
+                };
+                this.log("Location type LPDS");
+            }
+        } else {
+            var locationGr = gr.location.getRefRecord();
+            if (locationGr.isValidRecord()) {
+                location = {
+                    id: locationGr.getUniqueValue(),
+                    href: instanceUrl + 'now/cwf/agent/record/cmn_location/' + locationGr.sys_id,
+                    name: locationGr.getValue('street') + ', ' +
+                        locationGr.getValue('city') + ', ' +
+                        locationGr.getValue('state') + ', ' +
+                        locationGr.getValue('zip'),
+                    "@type": "Location",
+                    "@referredType": "cmn_location"
+                };
+                this.log("Location fetched from cmn_location for " + taskType);
+            } else {
+                this.log("Location reference is not valid", 'error');
+            }
+        }
+
+        return location;
+    },
+
+    _createErrorResponse: function(message, code, status) {
+        this.log("Creating error response: " + message + ", code: " + code + ", status: " + status, 'error');
+        return {
+            code: code,
+            reason: message,
+            message: status,
+            status: code,
+            referenceError: "",
+            "@baseType": "Error",
+            "@schemaLocation": "",
+            "@type": "Error"
+        };
+    },
+    log: function(message, level) {
+        if (this.loggingEnabled == true) {
+            level = level || 'info';
+            if (level === 'error') {
+                gs.error("insightintegration: " + message);
+            } else {
+                gs.info("insightintegration: " + message);
+            }
+        }
+    },
+
+
+
+
+    type: 'InsightIntegration'
+};]]></script>
+        <sys_class_name>sys_script_include</sys_class_name>
+        <sys_created_by>x239153</sys_created_by>
+        <sys_created_on>2024-06-11 05:15:54</sys_created_on>
+        <sys_customer_update>false</sys_customer_update>
+        <sys_id>7cb4fa90933a0e101d7ab7266aba102b</sys_id>
+        <sys_mod_count>188</sys_mod_count>
+        <sys_name>InsightIntegration</sys_name>
+        <sys_package display_value="InSight Integration" source="x_telu2_insight_in">00d4ae5c93720e101d7ab7266aba1044</sys_package>
+        <sys_policy>read</sys_policy>
+        <sys_replace_on_upgrade>false</sys_replace_on_upgrade>
+        <sys_scope display_value="InSight Integration">00d4ae5c93720e101d7ab7266aba1044</sys_scope>
+        <sys_update_name>sys_script_include_7cb4fa90933a0e101d7ab7266aba102b</sys_update_name>
+        <sys_updated_by>x280910</sys_updated_by>
+        <sys_updated_on>2025-04-07 19:49:00</sys_updated_on>
+    </sys_script_include>
+</record_update>

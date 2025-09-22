@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_ux_form_action">
+    <sys_ux_form_action action="INSERT_OR_UPDATE">
+        <action_type>ui_action</action_type>
+        <active>true</active>
+        <declarative_action/>
+        <description/>
+        <name>Access Insight</name>
+        <specificity>20</specificity>
+        <sys_class_name>sys_ux_form_action</sys_class_name>
+        <sys_created_by>x330517</sys_created_by>
+        <sys_created_on>2025-01-31 12:26:22</sys_created_on>
+        <sys_customer_update>false</sys_customer_update>
+        <sys_id>cffc59374757de1035f71ba4116d43a8</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Access Insight</sys_name>
+        <sys_package display_value="InSight Integration" source="x_telu2_insight_in">00d4ae5c93720e101d7ab7266aba1044</sys_package>
+        <sys_policy/>
+        <sys_replace_on_upgrade>false</sys_replace_on_upgrade>
+        <sys_scope display_value="InSight Integration">00d4ae5c93720e101d7ab7266aba1044</sys_scope>
+        <sys_update_name>sys_ux_form_action_cffc59374757de1035f71ba4116d43a8</sys_update_name>
+        <sys_updated_by>x330517</sys_updated_by>
+        <sys_updated_on>2025-01-31 12:26:22</sys_updated_on>
+        <table>sn_customerservice_case</table>
+        <ui_action/>
+    </sys_ux_form_action>
+</record_update>

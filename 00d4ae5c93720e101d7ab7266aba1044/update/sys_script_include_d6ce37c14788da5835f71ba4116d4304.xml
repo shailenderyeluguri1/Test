@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_script_include">
+    <sys_script_include action="INSERT_OR_UPDATE">
+        <access>public</access>
+        <active>true</active>
+        <api_name>x_telu2_insight_in.InsightIntegrationAjax</api_name>
+        <caller_access/>
+        <client_callable>true</client_callable>
+        <description/>
+        <mobile_callable>false</mobile_callable>
+        <name>InsightIntegrationAjax</name>
+        <sandbox_callable>true</sandbox_callable>
+        <script><![CDATA[var InsightIntegrationAjax = Class.create();
+InsightIntegrationAjax.prototype = Object.extendsObject(global.AbstractAjaxProcessor, {
+
+    //update
+    getNCIDOrECID: function() {
+
+        var accountSysId = this.getParameter('sysparm_account_sys_id');
+        var installBaseSysId = this.getParameter('sysparm_install_base_sys_id');
+
+        var instanceName = gs.getProperty('instance_name');
+        var insightUrl;
+        if (instanceName == 'telusdev' || instanceName == 'telusqa') {
+            insightUrl = gs.getProperty("x_telu2_insight_in.devInsightUrl");
+        }
+        if (instanceName == 'telusstg') {
+            insightUrl = gs.getProperty("x_telu2_insight_in.stgInsightUrl");
+        }
+        if (instanceName == 'telus') {
+            insightUrl = gs.getProperty("x_telu2_insight_in.prodInsightUrl");
+        }
+
+        var insightIntegration = new InsightIntegration();
+        var result = insightIntegration.getNCIDOrECID(accountSysId,installBaseSysId);
+
+        result.insightUrl = insightUrl;
+
+        return JSON.stringify(result); // Returning NCID or ECID as a JSON string
+    }
+
+
+
+});]]></script>
+        <sys_class_name>sys_script_include</sys_class_name>
+        <sys_created_by>x239153</sys_created_by>
+        <sys_created_on>2024-08-14 21:46:26</sys_created_on>
+        <sys_customer_update>false</sys_customer_update>
+        <sys_id>d6ce37c14788da5835f71ba4116d4304</sys_id>
+        <sys_mod_count>28</sys_mod_count>
+        <sys_name>InsightIntegrationAjax</sys_name>
+        <sys_package display_value="InSight Integration" source="x_telu2_insight_in">00d4ae5c93720e101d7ab7266aba1044</sys_package>
+        <sys_policy>read</sys_policy>
+        <sys_replace_on_upgrade>false</sys_replace_on_upgrade>
+        <sys_scope display_value="InSight Integration">00d4ae5c93720e101d7ab7266aba1044</sys_scope>
+        <sys_update_name>sys_script_include_d6ce37c14788da5835f71ba4116d4304</sys_update_name>
+        <sys_updated_by>x330517</sys_updated_by>
+        <sys_updated_on>2025-02-03 17:25:51</sys_updated_on>
+    </sys_script_include>
+</record_update>

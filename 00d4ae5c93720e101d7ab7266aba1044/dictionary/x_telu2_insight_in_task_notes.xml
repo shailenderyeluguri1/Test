@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element db_object_id="cca3651847330a1835f71ba4116d4316" label="Task Notes" max_length="40" name="x_telu2_insight_in_task_notes" type="collection">
+        <element label="Task" max_length="32" name="task" reference="task" type="reference"/>
+        <element label="Note date and time" max_length="255" name="note_date_and_time" type="glide_date_time"/>
+        <element attributes="ignore_filter_on_new=true" default="javascript:global.getNextObjNumberPadded();" label="Number" max_length="40" name="number" read_only="true" type="string"/>
+        <element label="Troubleshooting Notes" max_length="4000" name="troubleshooting_notes" type="string"/>
+        <element label="Source" max_length="32" name="source" reference="sys_user" type="reference"/>
+        <element choice="1" label="Troubleshooting Notes Type" max_length="40" name="troubleshooting_notes_type" read_only="true" type="choice">
+            <choice>
+                <element inactive_on_update="false" label="Workflow logs" sequence="1" value="workflow logs"/>
+                <element inactive_on_update="false" label="Technical logs" sequence="0" value="technical logs"/>
+                <element inactive_on_update="false" label="Additional Information" value="additional information"/>
+                <element inactive_on_update="false" label="Worknotes" value="worknotes"/>
+            </choice>
+        </element>
+        <index name="index">
+            <element name="source"/>
+        </index>
+        <index name="index2">
+            <element name="task"/>
+        </index>
+    </element>
+</database>

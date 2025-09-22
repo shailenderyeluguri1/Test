@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_number">
+    <sys_number action="INSERT_OR_UPDATE">
+        <category display_value="" name="x_telu2_insight_in_task_notes">x_telu2_insight_in_task_notes</category>
+        <maximum_digits>7</maximum_digits>
+        <number>1000</number>
+        <prefix>TRBL</prefix>
+        <sys_class_name>sys_number</sys_class_name>
+        <sys_created_by>x239153</sys_created_by>
+        <sys_created_on>2024-08-15 14:57:04</sys_created_on>
+        <sys_customer_update>false</sys_customer_update>
+        <sys_id>f6cae7d993889a141d7ab7266aba1027</sys_id>
+        <sys_mod_count>1</sys_mod_count>
+        <sys_name>TRBL</sys_name>
+        <sys_package display_value="InSight Integration" source="x_telu2_insight_in">00d4ae5c93720e101d7ab7266aba1044</sys_package>
+        <sys_policy/>
+        <sys_replace_on_upgrade>false</sys_replace_on_upgrade>
+        <sys_scope display_value="InSight Integration">00d4ae5c93720e101d7ab7266aba1044</sys_scope>
+        <sys_update_name>sys_number_f6cae7d993889a141d7ab7266aba1027</sys_update_name>
+        <sys_updated_by>x239153</sys_updated_by>
+        <sys_updated_on>2024-08-15 15:00:09</sys_updated_on>
+    </sys_number>
+</record_update>

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_ws_operation">
+    <sys_ws_operation action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <consumes>application/json,application/xml,text/xml</consumes>
+        <consumes_customized>false</consumes_customized>
+        <default_operation_uri/>
+        <enforce_acl>cf9d01d3e73003009d6247e603f6a990</enforce_acl>
+        <http_method>GET</http_method>
+        <name>listTroubleTicket</name>
+        <operation_script><![CDATA[(function process( /*RESTAPIRequest*/ request, /*RESTAPIResponse*/ response) {
+    var integration = new InsightIntegration();
+    integration.log("REST API called");
+
+   var organisation_id = request.pathParams.organisation_id;
+    var orgId_type = request.pathParams.orgId_type;
+    var taskType = request.pathParams.taskType;
+    var created = request.queryParams.created;
+    var id = request.pathParams.id;
+
+   integration.log("Parameters received - organisation_id: " + organisation_id + ", orgId_type: " + orgId_type + ", taskType: " + taskType + ", created: " + created + ", id: " + id);
+
+    try {
+        var result = integration.listTroubleTicket(organisation_id, orgId_type, taskType, created, id);
+
+        if (result && result.code) {
+            integration.log("Error in listTroubleTicket - " + result.reason, 'error');
+            response.setStatus(parseInt(result.code, 10));
+            response.setBody(integration._createErrorResponse(result.reason, result.code, result.message));
+        } else {
+            // Set headers for X-Result-Count and X-Total-Count
+            if (Array.isArray(result)) {
+                response.setHeader('X-Result-Count', result.length);
+                response.setHeader('X-Total-Count', result.length); // Adjust if total count is different from result length
+            } else {
+                response.setHeader('X-Result-Count', 1);
+                response.setHeader('X-Total-Count', 1);
+            }
+
+            integration.log("Returning successful response with " + (Array.isArray(result) ? result.length : 1) + " ticket(s)");
+            response.setStatus(200);
+            response.setHeader('Content-Type', 'application/json');
+			integration.log("Response body:"+JSON.stringify(result));
+            response.setBody(result);
+        }
+    } catch (e) {
+        integration.log("Exception caught - " + e.message, 'error');
+        var errorResponse = integration._createErrorResponse(e.message, '500', 'Internal Server Error');
+        response.setStatus(parseInt(errorResponse.code, 10));
+        response.setBody(errorResponse);
+    }
+})(request, response);]]></operation_script>
+        <operation_uri>/api/x_telu2_insight_in/servicenow_trouble_ticket/troubleTicket/{organisation_id}/{orgId_type}/{taskType}/{id}</operation_uri>
+        <produces>application/json,application/xml,text/xml</produces>
+        <produces_customized>false</produces_customized>
+        <relative_path>/troubleTicket/{organisation_id}/{orgId_type}/{taskType}/{id}</relative_path>
+        <request_example/>
+        <requires_acl_authorization>true</requires_acl_authorization>
+        <requires_authentication>true</requires_authentication>
+        <requires_snc_internal_role>true</requires_snc_internal_role>
+        <short_description/>
+        <sys_class_name>sys_ws_operation</sys_class_name>
+        <sys_created_by>x239153</sys_created_by>
+        <sys_created_on>2024-07-15 22:36:24</sys_created_on>
+        <sys_customer_update>false</sys_customer_update>
+        <sys_id>d9aaa1674753c29035f71ba4116d4306</sys_id>
+        <sys_mod_count>3</sys_mod_count>
+        <sys_name>listTroubleTicket</sys_name>
+        <sys_package display_value="InSight Integration" source="x_telu2_insight_in">00d4ae5c93720e101d7ab7266aba1044</sys_package>
+        <sys_policy/>
+        <sys_replace_on_upgrade>false</sys_replace_on_upgrade>
+        <sys_scope display_value="InSight Integration">00d4ae5c93720e101d7ab7266aba1044</sys_scope>
+        <sys_update_name>sys_ws_operation_d9aaa1674753c29035f71ba4116d4306</sys_update_name>
+        <sys_updated_by>x239153</sys_updated_by>
+        <sys_updated_on>2024-09-19 19:34:27</sys_updated_on>
+        <web_service_definition display_value="ServiceNow Trouble Ticket">7ad6f2d0937a0e101d7ab7266aba10cd</web_service_definition>
+        <web_service_version/>
+    </sys_ws_operation>
+</record_update>

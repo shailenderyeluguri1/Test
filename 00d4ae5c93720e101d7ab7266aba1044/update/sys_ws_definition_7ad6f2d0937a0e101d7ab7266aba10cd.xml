@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_ws_definition">
+    <sys_ws_definition action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <base_uri>/api/x_telu2_insight_in/servicenow_trouble_ticket</base_uri>
+        <consumes>application/json,application/xml,text/xml</consumes>
+        <consumes_customized>false</consumes_customized>
+        <default_version>No active default version</default_version>
+        <doc_link/>
+        <enforce_acl>cf9d01d3e73003009d6247e603f6a990</enforce_acl>
+        <is_versioned>false</is_versioned>
+        <name>ServiceNow Trouble Ticket</name>
+        <namespace>x_telu2_insight_in</namespace>
+        <produces>application/json,application/xml,text/xml</produces>
+        <produces_customized>false</produces_customized>
+        <service_id>servicenow_trouble_ticket</service_id>
+        <short_description>provides a standardized client interface to Trouble Ticket Management Systems</short_description>
+        <sys_class_name>sys_ws_definition</sys_class_name>
+        <sys_created_by>x239153</sys_created_by>
+        <sys_created_on>2024-06-11 05:18:02</sys_created_on>
+        <sys_customer_update>false</sys_customer_update>
+        <sys_id>7ad6f2d0937a0e101d7ab7266aba10cd</sys_id>
+        <sys_mod_count>1</sys_mod_count>
+        <sys_name>ServiceNow Trouble Ticket</sys_name>
+        <sys_package display_value="InSight Integration" source="x_telu2_insight_in">00d4ae5c93720e101d7ab7266aba1044</sys_package>
+        <sys_policy/>
+        <sys_replace_on_upgrade>false</sys_replace_on_upgrade>
+        <sys_scope display_value="InSight Integration">00d4ae5c93720e101d7ab7266aba1044</sys_scope>
+        <sys_update_name>sys_ws_definition_7ad6f2d0937a0e101d7ab7266aba10cd</sys_update_name>
+        <sys_updated_by>x239153</sys_updated_by>
+        <sys_updated_on>2024-06-11 05:19:40</sys_updated_on>
+    </sys_ws_definition>
+</record_update>
